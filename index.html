@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RecipePure — Bookmarklet</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+      background: #f5f5f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ── Hero ─────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, #2d6a4f 0%, #1b4332 100%);
+      padding: 60px 24px 48px;
+      text-align: center;
+      color: #fff;
+    }
+    .hero-icon {
+      width: 72px; height: 72px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .hero h1 { font-size: 36px; font-weight: 800; letter-spacing: -0.5px; }
+    .hero p  { font-size: 18px; color: rgba(255,255,255,0.75); margin-top: 10px; max-width: 480px; margin-left: auto; margin-right: auto; }
+
+    /* ── Bookmarklet drag button ─────────────────────── */
+    .bm-section {
+      text-align: center;
+      padding: 40px 24px 20px;
+    }
+    .bm-label {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #888;
+      margin-bottom: 16px;
+    }
+    #bm-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      background: #2d6a4f;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 100px;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 6px 24px rgba(45,106,79,0.45);
+      cursor: grab;
+      transition: transform 0.2s, box-shadow 0.2s;
+      user-select: none;
+    }
+    #bm-link:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(45,106,79,0.55);
+    }
+    #bm-link:active { cursor: grabbing; }
+    .bm-hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    /* ── Steps ───────────────────────────────────────── */
+    .steps {
+      max-width: 640px;
+      margin: 32px auto;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .step-num {
+      width: 32px; height: 32px;
+      background: #d8f3dc;
+      color: #1b4332;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-body h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .step-body p  { font-size: 14px; color: #666; line-height: 1.55; }
+    .step-body code {
+      background: #f0f0ee;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #2d6a4f;
+    }
+
+    /* ── Mobile instructions ─────────────────────────── */
+    .mobile-box {
+      max-width: 640px;
+      margin: 0 auto 40px;
+      padding: 0 24px;
+    }
+    .mobile-box .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .mobile-box h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mobile-box ol {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mobile-box li { font-size: 14px; color: #555; line-height: 1.5; }
+    .mobile-box li strong { color: #1a1a1a; }
+
+    /* ── Features ────────────────────────────────────── */
+    .features {
+      max-width: 640px;
+      margin: 0 auto 48px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .feat {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .feat-icon { font-size: 22px; margin-bottom: 8px; }
+    .feat h4   { font-size: 14px; font-weight: 700; }
+    .feat p    { font-size: 13px; color: #888; margin-top: 3px; line-height: 1.4; }
+
+    /* ── Footer ──────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: #bbb;
+      border-top: 1px solid #ebebeb;
+    }
+
+    /* ── Language switcher (fixed top-right) ────────── */
+    .lang-nav {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 100px;
+      padding: 5px 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.10);
+    }
+    .lang-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      background: transparent;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .lang-btn:hover { transform: scale(1.18); background: rgba(0,0,0,0.05); }
+    .lang-btn.active {
+      background: rgba(45,106,79,0.12);
+      border-color: #2d6a4f;
+    }
+
+    @media (max-width: 480px) {
+      .hero h1 { font-size: 28px; }
+      .features { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="lang-nav" aria-label="Page language">
+    <button class="lang-btn active" data-page-lang="en" title="English">🇬🇧</button>
+    <button class="lang-btn"        data-page-lang="fr" title="Français">🇫🇷</button>
+    <button class="lang-btn"        data-page-lang="es" title="Español">🇪🇸</button>
+    <button class="lang-btn"        data-page-lang="de" title="Deutsch">🇩🇪</button>
+  </nav>
+
+  <div class="hero">
+    <div class="hero-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="36" height="36">
+        <path d="M18.06 22.99h1.66c.84 0 1.53-.64 1.63-1.46L23 5.05h-5V1h-1.97v4.05h-4.97l.3 2.34c1.71.47 3.31 1.32 4.27 2.26 1.44 1.42 2.43 2.89 2.43 5.29v8.05zM1 21.99V21h15.03v.99c0 .55-.45 1-1.01 1H2.01c-.56 0-1.01-.45-1.01-1zm15.03-7c0-8.27-15.03-8.27-15.03 0h15.03zM1.02 17h15v2h-15z"/>
+      </svg>
+    </div>
+    <h1>RecipePure</h1>
+    <p data-i18n="heroSub">Extract any recipe instantly — works on every browser, including mobile.</p>
+  </div>
+
+  <!-- ── Bookmarklet drag button ── -->
+  <div class="bm-section">
+    <p class="bm-label" data-i18n="bmLabel">⬆ Drag this button to your bookmarks bar</p>
+    <a id="bm-link" href="#" title="RecipePure Bookmarklet — drag me to your bookmarks bar">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+        <path d="M18.06 22.99h1.66c.84 0 1.53-.64 1.63-1.46L23 5.05h-5V1h-1.97v4.05h-4.97l.3 2.34c1.71.47 3.31 1.32 4.27 2.26 1.44 1.42 2.43 2.89 2.43 5.29v8.05zM1 21.99V21h15.03v.99c0 .55-.45 1-1.01 1H2.01c-.56 0-1.01-.45-1.01-1zm15.03-7c0-8.27-15.03-8.27-15.03 0h15.03zM1.02 17h15v2h-15z"/>
+      </svg>
+      🍳 RecipePure
+    </a>
+    <p class="bm-hint" data-i18n="bmHint">or copy the URL and create a bookmark manually</p>
+  </div>
+
+  <!-- ── Desktop install steps ── -->
+  <div class="steps">
+    <p style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#888;margin-bottom:4px" data-i18n="desktopTitle">💻 Desktop Installation</p>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <h3 data-i18n="step1Title">Show your bookmarks bar</h3>
+        <p data-i18n-html="step1Desc">Press <code>Ctrl+Shift+B</code> (Windows) or <code>⌘+Shift+B</code> (Mac) to reveal it.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <h3 data-i18n="step2Title">Drag the green button</h3>
+        <p data-i18n-html="step2Desc">Click and drag the <strong>🍳 RecipePure</strong> button above into your bookmarks bar.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h3 data-i18n="step3Title">Visit any recipe page</h3>
+        <p data-i18n="step3Desc">Go to a cooking site and click your new bookmark. The recipe overlay appears instantly.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Mobile install steps ── -->
+  <div class="mobile-box">
+    <div class="card">
+      <h2 data-i18n="mobileTitle">📱 Mobile Installation (iOS / Android)</h2>
+      <ol>
+        <li data-i18n="mobile1">Open this page in Chrome or Safari on your phone.</li>
+        <li data-i18n-html="mobile2">Tap the <strong>Share</strong> button → <strong>Add Bookmark</strong> (save with any name).</li>
+        <li data-i18n-html="mobile3">Open the bookmark manager, find the saved bookmark, and <strong>edit its URL</strong>.</li>
+        <li data-i18n-html="mobile4">Replace the entire URL with the <code>javascript:…</code> code shown below the button.</li>
+        <li data-i18n-html="mobile5">On a recipe page, open your bookmarks and tap <strong>RecipePure</strong>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ── Features ── -->
+  <div class="features">
+    <div class="feat"><div class="feat-icon">🔍</div><h4 data-i18n="feat1Title">Smart Detection</h4><p data-i18n="feat1Desc">JSON-LD Schema.org first, CSS selectors fallback.</p></div>
+    <div class="feat"><div class="feat-icon">✅</div><h4 data-i18n="feat2Title">Checkable Ingredients</h4><p data-i18n="feat2Desc">Tap to tick off as you cook.</p></div>
+    <div class="feat"><div class="feat-icon">🌍</div><h4 data-i18n="feat3Title">4 Languages</h4><p data-i18n="feat3Desc">EN · FR · ES · DE — translated on the fly.</p></div>
+    <div class="feat"><div class="feat-icon">📐</div><h4 data-i18n="feat4Title">Auto Metric</h4><p data-i18n="feat4Desc">Cups/oz/°F converted automatically for non-English.</p></div>
+    <div class="feat"><div class="feat-icon">🔒</div><h4 data-i18n="feat5Title">100% Private</h4><p data-i18n="feat5Desc">No account, no tracking. Runs in your browser only.</p></div>
+    <div class="feat"><div class="feat-icon">📵</div><h4 data-i18n="feat6Title">No Extension Needed</h4><p data-i18n="feat6Desc">Works everywhere extensions are blocked.</p></div>
+  </div>
+
+  <!-- ── URL display (for mobile copy) ── -->
+  <div style="max-width:640px;margin:0 auto 40px;padding:0 24px">
+    <p style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#888;margin-bottom:8px" data-i18n="urlLabel">Bookmarklet URL (copy for mobile)</p>
+    <textarea id="bm-url-display" readonly
+      style="width:100%;height:80px;border:1px solid #ddd;border-radius:10px;padding:10px;font-family:monospace;font-size:11px;color:#555;resize:none;background:#fafaf8;"
+    >Generating…</textarea>
+  </div>
+
+  <footer data-i18n="footer">RecipePure Bookmarklet · No data sent to any server · Open source</footer>
+
+
+  <!-- ================================================================
+       PAGE LANGUAGE SWITCHER
+       ================================================================ -->
+  <script>
+    (function () {
+      var PAGE_I18N = {
+        en: {
+          lang: 'en',
+          title: 'RecipePure — Bookmarklet',
+          heroSub: 'Extract any recipe instantly — works on every browser, including mobile.',
+          bmLabel: '⬆ Drag this button to your bookmarks bar',
+          bmHint: 'or copy the URL and create a bookmark manually',
+          desktopTitle: '💻 Desktop Installation',
+          step1Title: 'Show your bookmarks bar',
+          step1Desc: 'Press <code>Ctrl+Shift+B</code> (Windows) or <code>⌘+Shift+B</code> (Mac) to reveal it.',
+          step2Title: 'Drag the green button',
+          step2Desc: 'Click and drag the <strong>🍳 RecipePure</strong> button above into your bookmarks bar.',
+          step3Title: 'Visit any recipe page',
+          step3Desc: 'Go to a cooking site and click your new bookmark. The recipe overlay appears instantly.',
+          mobileTitle: '📱 Mobile Installation (iOS / Android)',
+          mobile1: 'Open this page in Chrome or Safari on your phone.',
+          mobile2: 'Tap the <strong>Share</strong> button → <strong>Add Bookmark</strong> (save with any name).',
+          mobile3: 'Open the bookmark manager, find the saved bookmark, and <strong>edit its URL</strong>.',
+          mobile4: 'Replace the entire URL with the <code>javascript:…</code> code shown below.',
+          mobile5: 'On a recipe page, open your bookmarks and tap <strong>RecipePure</strong>.',
+          feat1Title: 'Smart Detection',      feat1Desc: 'JSON-LD Schema.org first, CSS selectors fallback.',
+          feat2Title: 'Checkable Ingredients',feat2Desc: 'Tap to tick off as you cook.',
+          feat3Title: '4 Languages',          feat3Desc: 'EN · FR · ES · DE — translated on the fly.',
+          feat4Title: 'Auto Metric',          feat4Desc: 'Cups/oz/°F converted automatically for non-English.',
+          feat5Title: '100% Private',         feat5Desc: 'No account, no tracking. Runs in your browser only.',
+          feat6Title: 'No Extension Needed',  feat6Desc: 'Works everywhere extensions are blocked.',
+          urlLabel: 'Bookmarklet URL (copy for mobile)',
+          footer: 'RecipePure Bookmarklet · No data sent to any server · Open source',
+        },
+        fr: {
+          lang: 'fr',
+          title: 'RecipePure — Bookmarklet',
+          heroSub: "Extrayez n'importe quelle recette instantanément — fonctionne sur tous les navigateurs, y compris mobile.",
+          bmLabel: '⬆ Glissez ce bouton dans votre barre de favoris',
+          bmHint: "ou copiez l'URL et créez un marque-page manuellement",
+          desktopTitle: '💻 Installation (bureau)',
+          step1Title: 'Affichez votre barre de favoris',
+          step1Desc: 'Appuyez sur <code>Ctrl+Shift+B</code> (Windows) ou <code>⌘+Shift+B</code> (Mac) pour la révéler.',
+          step2Title: 'Glissez le bouton vert',
+          step2Desc: 'Cliquez et glissez le bouton <strong>🍳 RecipePure</strong> ci-dessus dans votre barre de favoris.',
+          step3Title: 'Visitez une page de recette',
+          step3Desc: "Allez sur un site de cuisine et cliquez sur votre nouveau marque-page. L'overlay s'affiche instantanément.",
+          mobileTitle: '📱 Installation mobile (iOS / Android)',
+          mobile1: 'Ouvrez cette page dans Chrome ou Safari sur votre téléphone.',
+          mobile2: 'Appuyez sur <strong>Partager</strong> → <strong>Ajouter aux favoris</strong> (n\'importe quel nom).',
+          mobile3: 'Ouvrez le gestionnaire de favoris, trouvez le marque-page et <strong>modifiez son URL</strong>.',
+          mobile4: 'Remplacez toute l\'URL par le code <code>javascript:…</code> affiché ci-dessous.',
+          mobile5: 'Sur une page de recette, ouvrez vos favoris et appuyez sur <strong>RecipePure</strong>.',
+          feat1Title: 'Détection intelligente', feat1Desc: 'JSON-LD Schema.org en priorité, sélecteurs CSS en fallback.',
+          feat2Title: 'Ingrédients cochables',  feat2Desc: 'Appuyez pour cocher au fur et à mesure.',
+          feat3Title: '4 Langues',              feat3Desc: 'FR · EN · ES · DE — traduction en temps réel.',
+          feat4Title: 'Métrique auto',          feat4Desc: 'Tasses/oz/°F convertis automatiquement (langues non-anglaises).',
+          feat5Title: '100% Privé',             feat5Desc: 'Aucun compte, aucun tracking. Fonctionne uniquement dans votre navigateur.',
+          feat6Title: 'Sans extension',         feat6Desc: 'Fonctionne partout où les extensions sont bloquées.',
+          urlLabel: 'URL du Bookmarklet (à copier sur mobile)',
+          footer: 'RecipePure Bookmarklet · Aucune donnée envoyée · Open source',
+        },
+        es: {
+          lang: 'es',
+          title: 'RecipePure — Bookmarklet',
+          heroSub: 'Extrae cualquier receta al instante — funciona en todos los navegadores, incluyendo móvil.',
+          bmLabel: '⬆ Arrastra este botón a tu barra de favoritos',
+          bmHint: 'o copia la URL y crea un marcador manualmente',
+          desktopTitle: '💻 Instalación (escritorio)',
+          step1Title: 'Muestra tu barra de favoritos',
+          step1Desc: 'Pulsa <code>Ctrl+Shift+B</code> (Windows) o <code>⌘+Shift+B</code> (Mac) para mostrarla.',
+          step2Title: 'Arrastra el botón verde',
+          step2Desc: 'Haz clic y arrastra el botón <strong>🍳 RecipePure</strong> a tu barra de favoritos.',
+          step3Title: 'Visita una página de receta',
+          step3Desc: 'Ve a un sitio de cocina y haz clic en tu nuevo marcador. El overlay aparece al instante.',
+          mobileTitle: '📱 Instalación móvil (iOS / Android)',
+          mobile1: 'Abre esta página en Chrome o Safari en tu teléfono.',
+          mobile2: 'Toca <strong>Compartir</strong> → <strong>Agregar marcador</strong> (cualquier nombre).',
+          mobile3: 'Abre el gestor de marcadores, encuentra el marcador guardado y <strong>edita su URL</strong>.',
+          mobile4: 'Reemplaza toda la URL con el código <code>javascript:…</code> que aparece abajo.',
+          mobile5: 'En una página de receta, abre tus marcadores y toca <strong>RecipePure</strong>.',
+          feat1Title: 'Detección inteligente', feat1Desc: 'JSON-LD Schema.org primero, selectores CSS como respaldo.',
+          feat2Title: 'Ingredientes marcables', feat2Desc: 'Toca para marcar mientras cocinas.',
+          feat3Title: '4 Idiomas',             feat3Desc: 'ES · EN · FR · DE — traducción al instante.',
+          feat4Title: 'Métrico automático',    feat4Desc: 'Tazas/oz/°F convertidos automáticamente (idiomas no ingleses).',
+          feat5Title: '100% Privado',          feat5Desc: 'Sin cuenta, sin rastreo. Funciona solo en tu navegador.',
+          feat6Title: 'Sin extensión',         feat6Desc: 'Funciona en cualquier lugar donde las extensiones están bloqueadas.',
+          urlLabel: 'URL del Bookmarklet (copiar para móvil)',
+          footer: 'RecipePure Bookmarklet · Sin datos enviados · Código abierto',
+        },
+        de: {
+          lang: 'de',
+          title: 'RecipePure — Bookmarklet',
+          heroSub: 'Extrahiere jedes Rezept sofort — funktioniert in jedem Browser, auch mobil.',
+          bmLabel: '⬆ Ziehe diese Schaltfläche in deine Lesezeichenleiste',
+          bmHint: 'oder kopiere die URL und erstelle ein Lesezeichen manuell',
+          desktopTitle: '💻 Installation (Desktop)',
+          step1Title: 'Lesezeichenleiste anzeigen',
+          step1Desc: 'Drücke <code>Ctrl+Shift+B</code> (Windows) oder <code>⌘+Shift+B</code> (Mac) zum Einblenden.',
+          step2Title: 'Grüne Schaltfläche ziehen',
+          step2Desc: 'Klicke und ziehe die <strong>🍳 RecipePure</strong>-Schaltfläche in deine Lesezeichenleiste.',
+          step3Title: 'Rezeptseite besuchen',
+          step3Desc: 'Gehe auf eine Kochwebsite und klicke auf dein neues Lesezeichen. Das Overlay erscheint sofort.',
+          mobileTitle: '📱 Mobile Installation (iOS / Android)',
+          mobile1: 'Öffne diese Seite in Chrome oder Safari auf deinem Telefon.',
+          mobile2: 'Tippe auf <strong>Teilen</strong> → <strong>Lesezeichen hinzufügen</strong> (beliebiger Name).',
+          mobile3: 'Öffne den Lesezeichen-Manager, finde das gespeicherte Lesezeichen und <strong>bearbeite die URL</strong>.',
+          mobile4: 'Ersetze die gesamte URL durch den <code>javascript:…</code>-Code unten.',
+          mobile5: 'Öffne auf einer Rezeptseite deine Lesezeichen und tippe auf <strong>RecipePure</strong>.',
+          feat1Title: 'Intelligente Erkennung', feat1Desc: 'JSON-LD Schema.org zuerst, CSS-Selektoren als Fallback.',
+          feat2Title: 'Zutaten abhaken',        feat2Desc: 'Tippe zum Abhaken während des Kochens.',
+          feat3Title: '4 Sprachen',             feat3Desc: 'DE · EN · FR · ES — sofort übersetzt.',
+          feat4Title: 'Auto-Metrisch',          feat4Desc: 'Cups/oz/°F automatisch für nicht-englische Sprachen umgerechnet.',
+          feat5Title: '100% Privat',            feat5Desc: 'Kein Konto, kein Tracking. Läuft nur in deinem Browser.',
+          feat6Title: 'Keine Erweiterung',      feat6Desc: 'Funktioniert überall, wo Erweiterungen blockiert sind.',
+          urlLabel: 'Bookmarklet-URL (für Mobil kopieren)',
+          footer: 'RecipePure Bookmarklet · Keine Daten gesendet · Open Source',
+        },
+      };
+
+      function applyPageLang(lang) {
+        var t = PAGE_I18N[lang] || PAGE_I18N.en;
+        document.documentElement.lang = t.lang;
+        document.title = t.title;
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          el.textContent = t[el.dataset.i18n] || el.textContent;
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+          el.innerHTML = t[el.dataset.i18nHtml] || el.innerHTML;
+        });
+        document.querySelectorAll('.lang-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.pageLang === lang);
+        });
+        try { localStorage.setItem('rp_page_lang', lang); } catch (e) {}
+      }
+
+      document.querySelectorAll('.lang-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyPageLang(btn.dataset.pageLang);
+        });
+      });
+
+      // Restore saved language on load
+      var saved;
+      try { saved = localStorage.getItem('rp_page_lang'); } catch (e) {}
+      if (saved && PAGE_I18N[saved]) applyPageLang(saved);
+    })();
+  </script>
+
+  <!-- ================================================================
+       BOOKMARKLET SOURCE
+       type="text/plain" → browser ignores it, we read it as text.
+       All code here is the actual bookmarklet payload.
+       ================================================================ -->
+  <script type="text/plain" id="bm-src">
+(function () {
+  'use strict';
+
+  /* ── Duplicate-injection guard ────────────────────────────────
+     If already on the page, just re-open the overlay.           */
+  var HOST_ID = 'recipepure-bm-host';
+  var existing = document.getElementById(HOST_ID);
+  if (existing && typeof existing._rpOpen === 'function') {
+    existing._rpOpen();
+    return;
+  }
+
+  /* ── Inline CSS (from styles.css + language-picker additions) ─ */
+  var STYLES = [
+    '*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }',
+    ':host {',
+    '  --rp-green: #2d6a4f; --rp-green-dark: #1b4332; --rp-green-light: #d8f3dc;',
+    '  --rp-bg: #ffffff; --rp-surface: #f7f7f5; --rp-border: #ebebeb;',
+    '  --rp-text: #1a1a1a; --rp-text-muted: #888; --rp-text-faint: #aaa;',
+    '  --rp-radius: 16px;',
+    "  --rp-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif;",
+    '}',
+    '#rp-trigger {',
+    '  position: fixed; bottom: 28px; right: 28px; z-index: 2147483647;',
+    '  display: flex; align-items: center; gap: 8px; padding: 13px 22px;',
+    '  background: var(--rp-green); color: #fff; border: none; border-radius: 50px;',
+    '  font-family: var(--rp-font); font-size: 14px; font-weight: 600; cursor: pointer;',
+    '  box-shadow: 0 4px 20px rgba(45,106,79,.40), 0 1px 4px rgba(0,0,0,.10);',
+    '  transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease;',
+    '  user-select: none;',
+    '}',
+    '#rp-trigger:hover { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(45,106,79,.50); }',
+    '#rp-trigger:active { transform: translateY(-1px); }',
+    '#rp-overlay {',
+    '  position: fixed; inset: 0; z-index: 2147483646;',
+    '  background: rgba(10,10,10,.55); display: flex; align-items: center; justify-content: center;',
+    '  padding: 20px; opacity: 0; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);',
+    '  transition: opacity .25s ease;',
+    '}',
+    '#rp-overlay.visible { opacity: 1; }',
+    '#rp-modal {',
+    '  background: var(--rp-bg); border-radius: var(--rp-radius); width: 100%;',
+    '  max-width: 660px; max-height: 88vh; overflow: hidden; display: flex; flex-direction: column;',
+    '  font-family: var(--rp-font); color: var(--rp-text);',
+    '  box-shadow: 0 32px 96px rgba(0,0,0,.22), 0 2px 12px rgba(0,0,0,.08);',
+    '  transform: translateY(20px) scale(.98); transition: transform .28s cubic-bezier(.22,1,.36,1);',
+    '}',
+    '#rp-overlay.visible #rp-modal { transform: translateY(0) scale(1); }',
+    '#rp-modal-header {',
+    '  display: flex; align-items: flex-start; justify-content: space-between;',
+    '  gap: 16px; padding: 26px 26px 20px; flex-shrink: 0;',
+    '}',
+    '#rp-title { font-size: 21px; font-weight: 700; color: var(--rp-text); line-height: 1.35; flex: 1; }',
+    '.rp-header-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; margin-top: 2px; }',
+    '#rp-lang-btn, #rp-close {',
+    '  width: 32px; height: 32px; background: var(--rp-surface); border: none; border-radius: 50%;',
+    '  font-size: 13px; font-weight: 700; color: var(--rp-text-muted); cursor: pointer;',
+    '  display: flex; align-items: center; justify-content: center;',
+    '  transition: background .15s, color .15s, transform .15s;',
+    '}',
+    '#rp-lang-btn { font-size: 15px; }',
+    '#rp-lang-btn:hover, #rp-close:hover { background: #e5e5e5; color: var(--rp-text); transform: scale(1.1); }',
+    '#rp-lang-panel {',
+    '  display: none; flex-wrap: wrap; gap: 6px; padding: 10px 26px 12px;',
+    '  background: var(--rp-surface); border-bottom: 1px solid var(--rp-border); flex-shrink: 0;',
+    '}',
+    '#rp-lang-panel.open { display: flex; }',
+    '.rp-lang-opt {',
+    '  padding: 5px 14px; border-radius: 100px; border: 2px solid transparent;',
+    '  background: #fff; font-size: 13px; font-weight: 500; cursor: pointer;',
+    '  transition: all .15s; font-family: var(--rp-font);',
+    '}',
+    '.rp-lang-opt:hover { background: var(--rp-green-light); }',
+    '.rp-lang-opt.active { border-color: var(--rp-green); background: var(--rp-green-light); color: var(--rp-green-dark); font-weight: 700; }',
+    '.rp-hero-image { width: 100%; height: 210px; object-fit: cover; flex-shrink: 0; display: block; }',
+    '#rp-content {',
+    '  overflow-y: auto; padding: 22px 26px 4px; flex: 1;',
+    '  scrollbar-width: thin; scrollbar-color: #ddd var(--rp-surface);',
+    '}',
+    '#rp-content::-webkit-scrollbar { width: 6px; }',
+    '#rp-content::-webkit-scrollbar-track { background: var(--rp-surface); }',
+    '#rp-content::-webkit-scrollbar-thumb { background: #d5d5d5; border-radius: 3px; }',
+    '.rp-section { margin-bottom: 28px; }',
+    '.rp-section-title {',
+    '  font-size: 11px; font-weight: 700; letter-spacing: .10em; text-transform: uppercase;',
+    '  color: var(--rp-text-faint); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--rp-border);',
+    '}',
+    '.rp-ingredient-list { list-style: none; display: flex; flex-direction: column; gap: 1px; }',
+    '.rp-ingredient-item {',
+    '  display: flex; align-items: flex-start; gap: 11px; padding: 8px 10px;',
+    '  border-radius: 8px; cursor: pointer; transition: background .13s; font-size: 15px;',
+    '  line-height: 1.55; color: #333; user-select: none;',
+    '}',
+    '.rp-ingredient-item:hover { background: var(--rp-surface); }',
+    '.rp-ingredient-item.checked { color: var(--rp-text-faint); }',
+    '.rp-ingredient-item.checked .rp-ingredient-text { text-decoration: line-through; text-decoration-thickness: 1px; }',
+    '.rp-checkbox {',
+    '  flex-shrink: 0; width: 19px; height: 19px; border: 2px solid #d0d0d0;',
+    '  border-radius: 5px; margin-top: 2px; transition: background .15s, border-color .15s;',
+    '  display: flex; align-items: center; justify-content: center;',
+    '}',
+    '.rp-ingredient-item.checked .rp-checkbox { background: var(--rp-green); border-color: var(--rp-green); }',
+    '.rp-ingredient-item.checked .rp-checkbox::after {',
+    "  content: ''; width: 5px; height: 9px; border: 2.5px solid #fff;",
+    '  border-top: none; border-left: none; transform: rotate(45deg) translate(-1px,-1px);',
+    '}',
+    '.rp-instruction-list { list-style: none; display: flex; flex-direction: column; gap: 14px; }',
+    '.rp-step { display: flex; gap: 14px; align-items: flex-start; font-size: 15px; color: #333; line-height: 1.65; }',
+    '.rp-step-num {',
+    '  flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;',
+    '  background: var(--rp-green-light); color: var(--rp-green-dark);',
+    '  font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px;',
+    '}',
+    '.rp-step-text { flex: 1; }',
+    '.rp-empty { font-size: 14px; color: var(--rp-text-faint); font-style: italic; padding: 6px 0; }',
+    '#rp-footer {',
+    '  padding: 11px 26px; border-top: 1px solid var(--rp-border); font-size: 12px;',
+    '  color: var(--rp-text-faint); text-align: center; background: #fafaf8;',
+    '  display: flex; align-items: center; justify-content: center; gap: 10px; flex-shrink: 0;',
+    '}',
+    '#rp-footer strong { color: var(--rp-green); }',
+    '.rp-source-badge { font-size: 11px; padding: 2px 8px; border-radius: 100px; background: var(--rp-surface); color: var(--rp-text-muted); border: 1px solid var(--rp-border); }',
+    '#rp-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 64px 32px; min-height: 200px; }',
+    '.rp-loading-text { font-size: 14px; color: var(--rp-text-muted); font-family: var(--rp-font); }',
+    '.rp-spinner { width: 36px; height: 36px; border: 3px solid var(--rp-green-light); border-top-color: var(--rp-green); border-radius: 50%; animation: rp-spin .75s linear infinite; }',
+    '@keyframes rp-spin { to { transform: rotate(360deg); } }',
+    '@media (max-width: 480px) {',
+    '  #rp-overlay { padding: 0; align-items: flex-end; }',
+    '  #rp-modal { max-height: 92vh; border-radius: var(--rp-radius) var(--rp-radius) 0 0; max-width: 100%; }',
+    '  #rp-trigger { bottom: 20px; right: 16px; padding: 11px 18px; font-size: 13px; }',
+    '}',
+  ].join('\n');
+
+  /* ── localStorage helpers ─────────────────────────────────── */
+  var Store = {
+    get: function (k, d) {
+      try { var v = localStorage.getItem('rp:' + k); return v !== null ? JSON.parse(v) : d; }
+      catch (e) { return d; }
+    },
+    set: function (k, v) {
+      try { localStorage.setItem('rp:' + k, JSON.stringify(v)); } catch (e) {}
+    }
+  };
+
+  /* ── i18n ─────────────────────────────────────────────────── */
+  var i18n = {
+    en: { ingredients: 'Ingredients', instructions: 'Instructions', emptyIngred: 'No ingredients found.', emptySteps: 'No instructions found.', extractedBy: 'Extracted by', closeTitle: 'Close (Esc)', translating: 'Loading recipe\u2026', langFlag: '' },
+    fr: { ingredients: 'Ingr\u00e9dients', instructions: 'Pr\u00e9paration', emptyIngred: 'Aucun ingr\u00e9dient trouv\u00e9.', emptySteps: 'Aucune instruction trouv\u00e9e.', extractedBy: 'Extrait par', closeTitle: 'Fermer (\u00c9chap)', translating: 'Traduction en cours\u2026', langFlag: '\ud83c\uddeb\ud83c\uddf7 ' },
+    es: { ingredients: 'Ingredientes', instructions: 'Preparaci\u00f3n', emptyIngred: 'Sin ingredientes.', emptySteps: 'Sin instrucciones.', extractedBy: 'Extra\u00eddo por', closeTitle: 'Cerrar (Esc)', translating: 'Traduciendo\u2026', langFlag: '\ud83c\uddea\ud83c\uddf8 ' },
+    de: { ingredients: 'Zutaten', instructions: 'Zubereitung', emptyIngred: 'Keine Zutaten gefunden.', emptySteps: 'Keine Anleitung gefunden.', extractedBy: 'Extrahiert von', closeTitle: 'Schlie\u00dfen (Esc)', translating: '\u00dcbersetze\u2026', langFlag: '\ud83c\udde9\ud83c\uddea ' }
+  };
+
+  /* ── RecipeDetector ───────────────────────────────────────── */
+  var RecipeDetector = {
+    fromJsonLd: function () {
+      var scripts = document.querySelectorAll('script[type="application/ld+json"]');
+      for (var i = 0; i < scripts.length; i++) {
+        try {
+          var data = JSON.parse(scripts[i].textContent);
+          var recipe = this._findRecipeSchema(data);
+          if (recipe) return this._normalizeJsonLd(recipe);
+        } catch (e) {}
+      }
+      return null;
+    },
+    _findRecipeSchema: function (node) {
+      if (!node || typeof node !== 'object') return null;
+      if (Array.isArray(node)) {
+        for (var i = 0; i < node.length; i++) { var f = this._findRecipeSchema(node[i]); if (f) return f; }
+        return null;
+      }
+      var type = node['@type'];
+      if (type === 'Recipe' || (Array.isArray(type) && type.includes('Recipe'))) return node;
+      if (node['@graph']) return this._findRecipeSchema(node['@graph']);
+      return null;
+    },
+    _normalizeJsonLd: function (recipe) {
+      var title = recipe.name || document.title || 'Recipe';
+      var ingredients = (recipe.recipeIngredient || []).map(function (i) { return String(i).trim(); }).filter(Boolean);
+      var instructions = (recipe.recipeInstructions || []).flatMap(function (step) {
+        if (typeof step === 'string') return [step.trim()];
+        if (step['@type'] === 'HowToStep') return [(step.text || step.name || '').trim()];
+        if (step['@type'] === 'HowToSection') return (step.itemListElement || []).map(function (s) { return (s.text || s.name || '').trim(); });
+        return [String(step).trim()];
+      }).filter(Boolean);
+      var rawImage = recipe.image;
+      var image = Array.isArray(rawImage) ? (rawImage[0] && rawImage[0].url || rawImage[0]) : (rawImage && rawImage.url || rawImage);
+      return { title: title, ingredients: ingredients, instructions: instructions, image: typeof image === 'string' ? image : null, source: 'json-ld' };
+    },
+    fromDom: function () {
+      var title = this._domTitle();
+      var ingredients = this._domIngredients();
+      var instructions = this._domInstructions();
+      if (ingredients.length === 0 && instructions.length === 0) return null;
+      return { title: title, ingredients: ingredients, instructions: instructions, image: null, source: 'dom' };
+    },
+    _domTitle: function () {
+      var sels = ['.wprm-recipe-name','.tasty-recipes-title','.recipe-title','[class*="recipe-name"]','.article-heading','.heading__title','[class*="recipe-title"]','h1.entry-title','h1'];
+      for (var i = 0; i < sels.length; i++) { var el = document.querySelector(sels[i]); if (el && el.textContent.trim()) return el.textContent.trim(); }
+      return document.title || 'Recipe';
+    },
+    _domIngredients: function () {
+      var sels = ['.wprm-recipe-ingredients-container','.tasty-recipes-ingredients','.mntl-structured-ingredients__list','.recipe-ingredients','.ingredients-section','.ingredients','[class*="ingredient"]','.entry-content ul'];
+      for (var i = 0; i < sels.length; i++) {
+        var c = document.querySelector(sels[i]);
+        if (!c) continue;
+        var items = c.querySelectorAll('li, p');
+        if (items.length > 0) return Array.from(items).map(function (el) { return el.textContent.trim(); }).filter(Boolean);
+      }
+      return [];
+    },
+    _domInstructions: function () {
+      var sels = ['.wprm-recipe-instructions-container','.tasty-recipes-instructions','.mntl-sc-block-group--OL','.recipe-steps','.preparation-steps','.recipe-instructions','.instructions','[class*="instruction"]','[class*="direction"]','[class*="step"]'];
+      for (var i = 0; i < sels.length; i++) {
+        var c = document.querySelector(sels[i]);
+        if (!c) continue;
+        var items = c.querySelectorAll('li, p');
+        if (items.length > 0) return Array.from(items).map(function (el) { return el.textContent.trim(); }).filter(Boolean);
+      }
+      return [];
+    },
+    detect: function () { return this.fromJsonLd() || this.fromDom(); }
+  };
+
+  /* ── UnitConverter ────────────────────────────────────────── */
+  var UnitConverter = {
+    conversions: { 'cup':{factor:236.588,unit:'ml'},'cups':{factor:236.588,unit:'ml'},'tbsp':{factor:14.787,unit:'ml'},'tablespoon':{factor:14.787,unit:'ml'},'tablespoons':{factor:14.787,unit:'ml'},'tsp':{factor:4.929,unit:'ml'},'teaspoon':{factor:4.929,unit:'ml'},'teaspoons':{factor:4.929,unit:'ml'},'fl oz':{factor:29.574,unit:'ml'},'fluid ounce':{factor:29.574,unit:'ml'},'fluid ounces':{factor:29.574,unit:'ml'},'pint':{factor:473.176,unit:'ml'},'pints':{factor:473.176,unit:'ml'},'quart':{factor:946.353,unit:'ml'},'quarts':{factor:946.353,unit:'ml'},'gallon':{factor:3785.41,unit:'ml'},'gallons':{factor:3785.41,unit:'ml'},'oz':{factor:28.3495,unit:'g'},'ounce':{factor:28.3495,unit:'g'},'ounces':{factor:28.3495,unit:'g'},'lb':{factor:453.592,unit:'g'},'lbs':{factor:453.592,unit:'g'},'pound':{factor:453.592,unit:'g'},'pounds':{factor:453.592,unit:'g'} },
+    _convertTemperature: function (text) { return text.replace(/(\d+(?:\.\d+)?)\s*°?\s*(?:f|fahrenheit)\b/gi, function (_, val) { return Math.round((parseFloat(val) - 32) * 5 / 9) + '\u00b0C'; }); },
+    _convertMeasurements: function (text) {
+      var unitPattern = Object.keys(this.conversions).sort(function (a, b) { return b.length - a.length; }).map(function (u) { return u.replace(/\s/g, '\\s+'); }).join('|');
+      var self = this;
+      return text.replace(new RegExp('(\\d+(?:[\\./]\\d+)?)\\s*(' + unitPattern + ')\\b', 'gi'), function (match, amount, unit) {
+        var key = unit.toLowerCase().replace(/\s+/g, ' ');
+        var conv = self.conversions[key];
+        if (!conv) return match;
+        var num = amount.includes('/') ? amount.split('/').reduce(function (a, b) { return parseFloat(a) / parseFloat(b); }) : parseFloat(amount);
+        var converted = num * conv.factor;
+        var formatted = converted >= 10 ? Math.round(converted) : parseFloat(converted.toFixed(1));
+        if (conv.unit === 'g' && formatted >= 1000) return +(formatted / 1000).toFixed(2) + 'kg';
+        if (conv.unit === 'ml' && formatted >= 1000) return +(formatted / 1000).toFixed(2) + 'L';
+        return formatted + conv.unit;
+      });
+    },
+    convert: function (text) { return this._convertMeasurements(this._convertTemperature(text)); },
+    convertRecipe: function (recipe) {
+      return Object.assign({}, recipe, {
+        ingredients: recipe.ingredients.map(this.convert.bind(this)),
+        instructions: recipe.instructions.map(this.convert.bind(this))
+      });
+    }
+  };
+
+  /* ── Translator ───────────────────────────────────────────── */
+  var Translator = {
+    _cache: new Map(),
+    _fetch: async function (text, lang) {
+      if (!text.trim()) return text;
+      var key = lang + ':' + text;
+      if (this._cache.has(key)) return this._cache.get(key);
+      var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' + encodeURIComponent(lang) + '&dt=t&q=' + encodeURIComponent(text);
+      var res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      var translated = data[0].map(function (c) { return c[0]; }).join('');
+      this._cache.set(key, translated);
+      return translated;
+    },
+    translate: async function (text, lang) { try { return await this._fetch(text, lang); } catch (e) { return text; } },
+    translateBatch: async function (texts, lang) {
+      if (!texts.length) return [];
+      var SEP = ' \u27e6\u00a7\u27e7 ';
+      try {
+        var translated = await this._fetch(texts.join(SEP), lang);
+        var parts = translated.split(/\s*\u27e6\u00a7\u27e7\s*/);
+        if (parts.length === texts.length) return parts;
+        return Promise.all(texts.map(this.translate.bind(this, lang)));
+      } catch (e) { return texts; }
+    },
+    translateRecipe: async function (recipe, lang) {
+      var results = await Promise.all([
+        this.translate(recipe.title, lang),
+        this.translateBatch(recipe.ingredients, lang),
+        this.translateBatch(recipe.instructions, lang)
+      ]);
+      return Object.assign({}, recipe, { title: results[0], ingredients: results[1], instructions: results[2] });
+    }
+  };
+
+  /* ── METRIC_LANGS ─────────────────────────────────────────── */
+  var METRIC_LANGS = new Set(['fr','es','de','it','pt','nl','pl','ru','ja','zh']);
+
+  /* ── OverlayUI ────────────────────────────────────────────── */
+  var OverlayUI = {
+    host: null, sr: null, recipe: null, _kd: null,
+
+    init: function () {
+      if (this.host) return;
+      this.host = document.createElement('div');
+      this.host.id = HOST_ID;
+      document.body.appendChild(this.host);
+      this.sr = this.host.attachShadow({ mode: 'closed' });
+      var style = document.createElement('style');
+      style.textContent = STYLES;
+      this.sr.appendChild(style);
+      var self = this;
+      this.host._rpOpen = function () { self.openOverlay(); };
+    },
+
+    showTrigger: function () {
+      if (this.sr.querySelector('#rp-trigger')) return;
+      var lang = Store.get('lang', 'en');
+      var lblMap = { en: 'View Recipe', fr: 'Voir la recette', es: 'Ver receta', de: 'Rezept ansehen' };
+      var btn = document.createElement('button');
+      btn.id = 'rp-trigger';
+      btn.setAttribute('aria-label', 'View extracted recipe');
+      btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M18.06 22.99h1.66c.84 0 1.53-.64 1.63-1.46L23 5.05h-5V1h-1.97v4.05h-4.97l.3 2.34c1.71.47 3.31 1.32 4.27 2.26 1.44 1.42 2.43 2.89 2.43 5.29v8.05zM1 21.99V21h15.03v.99c0 .55-.45 1-1.01 1H2.01c-.56 0-1.01-.45-1.01-1zm15.03-7c0-8.27-15.03-8.27-15.03 0h15.03zM1.02 17h15v2h-15z"/></svg><span>' + (lblMap[lang] || 'View Recipe') + '</span>';
+      var self = this;
+      btn.addEventListener('click', function () { self.openOverlay(); });
+      this.sr.appendChild(btn);
+    },
+
+    openOverlay: async function () {
+      if (this.sr.querySelector('#rp-overlay')) return;
+      var lang = Store.get('lang', 'en');
+      var lbl = i18n[lang] || i18n.en;
+
+      var overlay = document.createElement('div');
+      overlay.id = 'rp-overlay';
+      overlay.setAttribute('role', 'presentation');
+      overlay.innerHTML = '<div id="rp-modal" role="dialog" aria-modal="true"><div id="rp-loading"><div class="rp-spinner"></div><p class="rp-loading-text">' + this.esc(lbl.translating) + '</p></div></div>';
+      this.sr.appendChild(overlay);
+
+      var self = this;
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) self.closeOverlay(); });
+      this._kd = function (e) { if (e.key === 'Escape') self.closeOverlay(); };
+      document.addEventListener('keydown', this._kd);
+      requestAnimationFrame(function () { overlay.classList.add('visible'); });
+
+      var recipe = METRIC_LANGS.has(lang) ? UnitConverter.convertRecipe(this.recipe) : this.recipe;
+      if (lang !== 'en') { try { recipe = await Translator.translateRecipe(recipe, lang); } catch (e) {} }
+
+      var modal = overlay.querySelector('#rp-modal');
+      if (!modal) return;
+      modal.innerHTML = this.buildContent(recipe, lbl, lang);
+      this.bindListeners(overlay, lang);
+    },
+
+    closeOverlay: function () {
+      var overlay = this.sr.querySelector('#rp-overlay');
+      if (!overlay) return;
+      if (this._kd) { document.removeEventListener('keydown', this._kd); this._kd = null; }
+      overlay.classList.remove('visible');
+      overlay.addEventListener('transitionend', function () { overlay.remove(); }, { once: true });
+    },
+
+    bindListeners: function (overlay, lang) {
+      var self = this;
+      overlay.querySelector('#rp-close').addEventListener('click', function () { self.closeOverlay(); });
+
+      var langBtn = overlay.querySelector('#rp-lang-btn');
+      var langPanel = overlay.querySelector('#rp-lang-panel');
+      langBtn.addEventListener('click', function (e) { e.stopPropagation(); langPanel.classList.toggle('open'); });
+
+      overlay.querySelectorAll('.rp-lang-opt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          Store.set('lang', btn.dataset.lang);
+          self.closeOverlay();
+          setTimeout(function () { self.openOverlay(); }, 260);
+        });
+      });
+
+      overlay.querySelectorAll('.rp-ingredient-item').forEach(function (item) {
+        item.addEventListener('click', function () { item.classList.toggle('checked'); });
+        item.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); item.classList.toggle('checked'); } });
+      });
+    },
+
+    buildContent: function (recipe, lbl, lang) {
+      var self = this;
+      var ingHtml = recipe.ingredients.length
+        ? recipe.ingredients.map(function (ing) { return '<li class="rp-ingredient-item" role="checkbox" aria-checked="false" tabindex="0"><span class="rp-checkbox" aria-hidden="true"></span><span class="rp-ingredient-text">' + self.esc(ing) + '</span></li>'; }).join('')
+        : '<li class="rp-empty">' + this.esc(lbl.emptyIngred) + '</li>';
+      var stepsHtml = recipe.instructions.length
+        ? recipe.instructions.map(function (step, i) { return '<li class="rp-step"><span class="rp-step-num">' + (i + 1) + '</span><span class="rp-step-text">' + self.esc(step) + '</span></li>'; }).join('')
+        : '<li class="rp-empty">' + this.esc(lbl.emptySteps) + '</li>';
+      var imgHtml = recipe.image ? '<img class="rp-hero-image" src="' + this.esc(recipe.image) + '" alt="" />' : '';
+      var flags = { en: '\ud83c\uddec\ud83c\udde7', fr: '\ud83c\uddeb\ud83c\uddf7', es: '\ud83c\uddea\ud83c\uddf8', de: '\ud83c\udde9\ud83c\uddea' };
+      var names = { en: 'EN', fr: 'FR', es: 'ES', de: 'DE' };
+      var langOpts = ['en','fr','es','de'].map(function (l) { return '<button class="rp-lang-opt' + (l === lang ? ' active' : '') + '" data-lang="' + l + '">' + (flags[l] || '') + ' ' + names[l] + '</button>'; }).join('');
+      return [
+        '<div id="rp-modal-header">',
+        '<h1 id="rp-title">' + lbl.langFlag + this.esc(recipe.title) + '</h1>',
+        '<div class="rp-header-actions">',
+        '<button id="rp-lang-btn" title="Language" aria-label="Select language">\ud83c\udf10</button>',
+        '<button id="rp-close" title="' + this.esc(lbl.closeTitle) + '">\u2715</button>',
+        '</div></div>',
+        '<div id="rp-lang-panel">' + langOpts + '</div>',
+        imgHtml,
+        '<div id="rp-content">',
+        '<section class="rp-section"><h2 class="rp-section-title">' + this.esc(lbl.ingredients) + '</h2><ul class="rp-ingredient-list" role="group">' + ingHtml + '</ul></section>',
+        '<section class="rp-section"><h2 class="rp-section-title">' + this.esc(lbl.instructions) + '</h2><ol class="rp-instruction-list">' + stepsHtml + '</ol></section>',
+        '</div>',
+        '<div id="rp-footer">' + this.esc(lbl.extractedBy) + ' <strong>RecipePure</strong><span class="rp-source-badge">' + (recipe.source === 'json-ld' ? '\u2713 Schema.org' : '\u26a0 DOM') + '</span></div>',
+      ].join('');
+    },
+
+    esc: function (str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+    }
+  };
+
+  /* ── Toast notification ───────────────────────────────────── */
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b4332;color:#fff;padding:12px 24px;border-radius:100px;font-family:system-ui,sans-serif;font-size:14px;font-weight:500;z-index:2147483647;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap;';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.remove(); }, 3000);
+  }
+
+  /* ── Main ─────────────────────────────────────────────────── */
+  async function main() {
+    var recipe = RecipeDetector.detect();
+
+    if (!recipe) {
+      for (var i = 0; i < 3 && !recipe; i++) {
+        await new Promise(function (r) { setTimeout(r, 1000); });
+        recipe = RecipeDetector.detect();
+      }
+    }
+
+    if (!recipe) {
+      toast('\u26a0\ufe0f No recipe found on this page.');
+      return;
+    }
+
+    OverlayUI.init();
+    OverlayUI.recipe = recipe;
+    OverlayUI.showTrigger();
+    OverlayUI.openOverlay();
+  }
+
+  main();
+})();
+  </script>
+
+
+  <!-- ── Generate bookmarklet href from source ── -->
+  <script>
+    (function () {
+      var src = document.getElementById('bm-src').textContent.trim();
+      var url = 'javascript:' + encodeURIComponent(src);
+
+      // Set bookmarklet button href
+      document.getElementById('bm-link').href = url;
+
+      // Show URL in the copy textarea (for mobile)
+      var ta = document.getElementById('bm-url-display');
+      if (ta) ta.value = url;
+
+      // Warn if href got stripped (some browsers sanitize javascript: in innerHTML)
+      var link = document.getElementById('bm-link');
+      if (!link.href.startsWith('javascript:')) {
+        link.style.background = '#888';
+        link.title = 'Your browser blocked the javascript: URL. Copy the URL from the textarea below.';
+      }
+    })();
+  </script>
+</body>
+</html>
